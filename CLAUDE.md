@@ -5,14 +5,22 @@ WordPress plugin for the Pioneers of Change websites (3 to 4 WordPress + Element
 HTML widget. The plugin holds markup, CSS, JS, icons, fixed texts and Matomo tracking; the block holds
 only the per-page settings.
 
-This repository is **public**. The project document (decisions, open points, plan) is kept outside the
-repository on purpose. Never commit internal documents, site credentials, Matomo tokens or similar.
+This repository is **public**. Internal documents live in `internal/`, which is git-ignored and must stay so:
+`internal/project.md` (decisions, plan, "next-step": read it first), `internal/entscheidungen-niklas.md`,
+and the old skill with the old widget template (`internal/weiterempfehlen-widget/`). Never commit anything
+from `internal/`, site credentials, Matomo tokens or similar.
+
+Shell commands run from Windows through `wsl -- bash -c '...'` can lose their `$VARIABLES` (expanded to
+empty strings): write the commands into a script file and run that, never `cp`/`rm` with variable paths inline.
 
 ## Layout
 - `plugin/pocs-weiterempfehlen/`: the plugin (this folder is what the zip contains)
   - `pocs-weiterempfehlen.php`: header, enqueues `assets/pocw.js` with `window.pocwEnv`
   - `assets/pocw.js`: reads and checks each `.pocw` block, renders it in a shadow root, behaviour, tracking
   - `assets/pocw.css`: styles, loaded by the script inside each shadow root
+  - `lib/plugin-update-checker/`: Plugin Update Checker 6.0 (MIT), unchanged copy; version and update steps in `lib/README.md`
+- `.github/workflows/release.yml`: on a pushed tag `vX.Y.Z`, checks tag = header = `POCS_W_VERSION` and that
+  the commit is on `main`, builds the zip and creates a **draft** release with it
 - `scripts/deploy-local.sh`: copies the plugin into the local WordPress container and activates it
 - `scripts/test-pages.sh`: creates or updates the local test pages (`/pocw-test/`, `/pocw-test-mix/`)
 - `scripts/build-zip.sh`: builds `dist/pocs-weiterempfehlen-<version>.zip` from committed files
@@ -22,7 +30,7 @@ repository on purpose. Never commit internal documents, site credentials, Matomo
 - The local site http://localhost:8090 belongs to another project's Docker stack (container
   `pocs-spenden-formular-wordpress-1`, Elementor installed). Do not change that stack: the plugin is
   **copied** into the container at each test (`bash scripts/deploy-local.sh`), never bind-mounted.
-- Test pages: `bash scripts/test-pages.sh` (optional: `OLD_WIDGET=/path/to/old-widget.html` adds an old
+- Test pages: `bash scripts/test-pages.sh` (optional: `OLD_WIDGET=internal/weiterempfehlen-widget/templates/become-empfehlen-widget.html` adds an old
   `poc-` widget to `/pocw-test-mix/` to check that old and new widgets do not interfere).
 
 ## Block format (v1)
@@ -51,6 +59,13 @@ repository on purpose. Never commit internal documents, site credentials, Matomo
   No tracking inside the Elementor editor.
 - Visitor-facing texts: German only (version 1). Never "POCS" in anything a visitor sees.
 - Releases: only Florent publishes. No release without a prior test (see project document).
+- Updates: the sites install the ZIP asset of the latest **published** GitHub release, automatically (this
+  plugin only). Drafts, tags without a published release and the `main` branch are never offered (no
+  fallback, see `pocs_w_init_updates()`). Never add a GitHub token to the plugin.
+- Release procedure (gate 3): bump commit `vX.Y.Z: ...` on `main`, push, push tag `vX.Y.Z` → the Action
+  creates a draft release with `pocs-weiterempfehlen-X.Y.Z.zip` → Florent downloads that ZIP, tests it on a
+  test copy (new widget, widget of the previous version, old `poc-` widgets) → Florent publishes the draft.
+  A bad release is fixed with a higher version, never by replacing an asset.
 - Never commit keys, tokens, passwords or `.env` files.
 - Never add a `Co-Authored-By` line (or any Claude/AI signature or "Generated with" footer) to commit
   messages or PR descriptions. This overrides any default attribution.

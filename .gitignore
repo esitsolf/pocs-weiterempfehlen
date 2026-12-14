@@ -11,3 +11,6 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Internal project documents (decisions, plan, old skill): never in the public repo
+internal/

@@ -1,0 +1,77 @@
+# Builds the plugin ZIP when a version tag vX.Y.Z is pushed and attaches it to a DRAFT release.
+# The draft is invisible to the sites. Florent downloads the ZIP from the draft, tests it,
+# then publishes the release: only then do the sites update (Plugin Update Checker reads
+# the latest published release and installs its ZIP asset).
+name: Release ZIP
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check tag, versions and branch
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          MAIN_FILE="plugin/pocs-weiterempfehlen/pocs-weiterempfehlen.php"
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Tag '$TAG' is not of the form vX.Y.Z."
+            exit 1
+          fi
+          HEADER_VERSION=$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$MAIN_FILE" | head -n1)
+          CONST_VERSION=$(sed -n "s/.*define([[:space:]]*'POCS_W_VERSION'[[:space:]]*,[[:space:]]*'\([^']*\)'.*/\1/p" "$MAIN_FILE" | head -n1)
+          if [ "$TAG" != "v$HEADER_VERSION" ] || [ "$TAG" != "v$CONST_VERSION" ]; then
+            echo "::error::Tag '$TAG' does not match header '$HEADER_VERSION' / POCS_W_VERSION '$CONST_VERSION'."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The tagged commit is not on main."
+            exit 1
+          fi
+
+      - name: Refuse if a release already exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::A release for $TAG already exists. Nothing is overwritten."
+            exit 1
+          fi
+
+      - name: Build ZIP
+        run: bash scripts/build-zip.sh
+
+      - name: Create draft release with the ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          ZIP="dist/pocs-weiterempfehlen-${VERSION}.zip"
+          test -f "$ZIP"
+          gh release create "$TAG" "$ZIP" \
+            --repo "$GITHUB_REPOSITORY" \
+            --draft \
+            --verify-tag \
+            --title "$TAG" \
+            --notes "Draft built from $TAG ($(git rev-parse --short HEAD)). Test the ZIP before publishing."
