@@ -1,0 +1,60 @@
+/* POCS Weiterempfehlen: styles inside each widget's shadow root.
+   Theme and page CSS cannot reach in here, so no !important protection is needed.
+   Only :host can be hit from outside (inherited properties, rules on every element),
+   hence the hard reset below: inside the shadow root, !important wins over the page. */
+:host{all:initial!important;display:block!important;font-family:inherit!important}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+
+.share{--aub:#7C2273;--ink:#424242;--wine:#4F0020;--tint:rgba(124,34,115,.09);--tint-hover:rgba(124,34,115,.16);color:var(--ink);font-size:16px;line-height:1.5;padding:56px 32px 64px}
+.heading{color:var(--aub);font-size:clamp(22px,2.2vw,25px);line-height:1.25;margin:0 0 .45em;font-weight:700}
+.lead{max-width:648px;margin:0;font-size:18px;line-height:1.5}
+.group{margin-top:32px}
+.title{color:var(--aub);font-size:19px;line-height:1.3;margin:0 0 16px;font-weight:700}
+
+.icons{display:flex;flex-wrap:wrap;gap:16px 28px;list-style:none;margin:0;padding:0}
+.icons li{margin:0;padding:0}
+.icon{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:0;border-radius:8px;padding:0;margin:0;color:var(--ink);font:inherit;font-size:15px;line-height:1.2;text-decoration:none;cursor:pointer;text-align:center}
+.icon:hover .tile{background:var(--tint-hover)}
+.icon:hover .label{text-decoration:underline}
+.icon:focus-visible{outline:3px solid var(--aub);outline-offset:4px}
+.tile{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--tint);transition:background .15s}
+.glyph{display:block;width:26px;height:26px;background:var(--aub);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+
+.linklabel{margin:0 0 10px;font-size:16px}
+.url{display:inline-flex;align-items:center;gap:14px;max-width:100%;padding:14px 16px 14px 18px;border:0;border-radius:14px;background:var(--tint);color:var(--wine);font:inherit;font-size:18px;line-height:1.3;cursor:pointer;text-align:left}
+.url:hover{background:var(--tint-hover)}
+.url:focus-visible{outline:3px solid var(--aub);outline-offset:3px}
+.url__text{overflow-wrap:anywhere}
+.url__icon{display:flex;flex:none}
+.thanks{margin:28px 0 0;font-size:16px;color:var(--wine)}
+.status{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Pop-up: native <dialog> opened with showModal() (top layer, keeps focus inside, Escape closes). */
+.pop{border:0;padding:0;margin:auto;background:transparent;color:var(--ink);width:calc(100% - 40px);max-width:460px;font-family:inherit;font-size:16px;line-height:1.5;overflow:visible}
+.pop::backdrop{background:rgba(0,0,0,.45)}
+.pop__box{background:#fff;border-radius:16px;padding:24px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.pop__title{margin:0 0 8px;font-weight:700;color:var(--aub);font-size:19px;line-height:1.3}
+.pop__text{margin:0 0 12px}
+.pop__copy{display:block;width:100%;font:inherit;font-size:15px;padding:10px;border:1px solid #bbb;border-radius:8px;margin:0 0 12px;color:var(--ink);background:#fff;resize:vertical}
+.pop__masto,.pop__ig{margin:0 0 14px}
+.pop__label{display:block;font-size:15px;margin:0 0 6px}
+.pop__input{display:block;width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1px solid #bbb;border-radius:10px;margin:0 0 10px;background:#fff;color:var(--ink)}
+.pop__input:focus-visible,.pop__copy:focus-visible{outline:3px solid var(--aub);outline-offset:1px}
+.pop__err{color:#9b1c1c;font-size:15px;margin:0 0 10px}
+.pop__ig{display:flex;flex-wrap:wrap;gap:10px}
+.pop__actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:0}
+.pop__link{color:var(--aub);font-size:15px;text-decoration:underline}
+.btn{border:0;border-radius:999px;background:var(--aub);color:#fff;font:inherit;font-size:16px;line-height:1.3;padding:10px 22px;cursor:pointer}
+.btn--soft{background:var(--tint);color:var(--wine)}
+.close{border:0;background:none;color:var(--aub);font:inherit;font-size:16px;text-decoration:underline;padding:6px 4px;margin-left:auto;cursor:pointer}
+.btn:focus-visible,.close:focus-visible,.pop__link:focus-visible{outline:3px solid var(--aub);outline-offset:3px}
+
+/* Notices about the block: only rendered for people who can edit content. */
+.notice{margin:16px 0;padding:16px 20px;border-radius:12px;border:2px solid #9b1c1c;background:#fff5f5;color:#5c1010;font-size:15px;line-height:1.5}
+.notice--warn{border-color:#8a5a00;background:#fff8e6;color:#4d3300}
+.notice__title{margin:0 0 6px;font-weight:700}
+.notice ul{margin:0 0 6px;padding-left:20px}
+.notice__hint{margin:0;font-size:13px}
+
+@media (max-width:600px){.share{padding:40px 20px 48px}.icons{gap:14px 20px}}

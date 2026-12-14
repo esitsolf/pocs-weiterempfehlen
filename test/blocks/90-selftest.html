@@ -1,0 +1,207 @@
+<!-- Test only: automated checks, run with ?selftest in the URL (add &asEditor to simulate a logged-in editor).
+     Results are written into #pocw-selftest (light DOM) so that a headless browser can read them with --dump-dom. -->
+<pre id="pocw-selftest" style="white-space:pre-wrap;font:13px/1.4 monospace"></pre>
+<script>
+(function () {
+  if (!/[?&]selftest/.test(location.search)) { return; }
+  var asEditor = /[?&]asEditor/.test(location.search);
+  if (asEditor) {
+    var env;
+    Object.defineProperty(window, 'pocwEnv', {
+      configurable: true,
+      get: function () { return env; },
+      set: function (v) { v.canEdit = true; env = v; }
+    });
+  }
+  var out = document.getElementById('pocw-selftest');
+  var lines = [], fails = 0;
+  function ok(cond, label, extra) {
+    if (!cond) { fails++; }
+    lines.push((cond ? 'PASS ' : 'FAIL ') + label + (extra !== undefined ? '  [' + extra + ']' : ''));
+    out.textContent = 'SELFTEST: RUNNING\n' + lines.join('\n');
+  }
+  /* Copy steps can take up to 2 s (timeout in pocw.js when the clipboard does not answer). */
+  var COPY_WAIT = 2600;
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function events() { return (window.pocwTestLog || []).map(function (e) { return e.join(' | '); }); }
+  function count(s) { return events().filter(function (e) { return e === s; }).length; }
+  function hosts() { return Array.prototype.slice.call(document.querySelectorAll('pocw-share')); }
+  function blockOf(h) { return h.parentNode; }
+  /* Block links must not navigate during the test, and window.open is captured. */
+  var opened = [];
+  window.open = function (u) { opened.push(u); return null; };
+  function noNav(sr) { sr.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (a) { e.preventDefault(); } }, true); }
+
+  function run() {
+    var page = location.pathname;
+    var H = hosts();
+    lines.push('Page ' + page + (asEditor ? ' (as editor)' : ' (visitor)') + ', ' + navigator.userAgent);
+    lines.push('clipboard API: ' + !!(navigator.clipboard && window.isSecureContext) + ', navigator.share: ' + !!navigator.share);
+    if (page.indexOf('pocw-test-mix') === -1) { return runMain(H); }
+    return runMix(H);
+  }
+
+  function runMain(H) {
+    ok(H.length === (asEditor ? 5 : 3), 'number of rendered widgets', H.length);
+    var notices = H.map(function (h) { var n = h.shadowRoot.querySelector('.notice'); return n ? (n.classList.contains('notice--warn') ? 'warn' : 'error') : '-'; });
+    lines.push('notices: ' + notices.join(', '));
+    if (asEditor) {
+      ok(notices.join(',') === '-,-,error,warn,error', 'notices: none, none, error (JSON), warn, error (fields)');
+      var errText = H[2].shadowRoot.querySelector('.notice').textContent;
+      ok(/gerades Anf/.test(errText), 'JSON error mentions the straight quote');
+      var warnText = H[3].shadowRoot.querySelector('.notice').textContent;
+      ok(/Bluesky-Text ist zu lang/.test(warnText) && /nicht auf dieser Website/.test(warnText) && /headingLevel/.test(warnText) && /storyimage/.test(warnText) && /nicht gut/.test(warnText), 'warnings: bluesky length, foreign image, headingLevel, unknown field, hashtag');
+      var missText = H[4].shadowRoot.querySelector('.notice').textContent;
+      ok(/"v"/.test(missText) && /https/.test(missText) && /"lead"/.test(missText), 'missing fields: v, https, lead');
+      lines.push('--- error notice: ' + errText);
+      lines.push('--- warn notice: ' + warnText);
+      lines.push('--- missing notice: ' + missText);
+      return Promise.resolve();
+    }
+    ok(notices.join(',') === '-,-,-', 'visitors see no notices');
+
+    var sr = H[0].shadowRoot, sr2 = H[1].shadowRoot, sr3 = H[2].shadowRoot;
+    [sr, sr2, sr3].forEach(noNav);
+    var hd = sr.querySelector('.heading');
+    ok(hd.tagName === 'H2', 'widget 1 heading is h2', hd.tagName);
+    ok(sr.querySelector('.title').tagName === 'H3', 'widget 1 group titles are h3');
+    ok(sr2.querySelector('.heading').tagName === 'H3' && sr2.querySelector('.title').tagName === 'H4', 'widget 2 headingLevel h3 -> h3/h4');
+    ok(sr3.querySelector('.heading').tagName === 'H2', 'widget 3 invalid headingLevel falls back to h2');
+    var cs = getComputedStyle(hd);
+    ok(cs.color === 'rgb(124, 34, 115)' && cs.textTransform === 'none' && cs.letterSpacing === 'normal', 'heading unaffected by theme CSS', cs.color + ' ' + cs.textTransform + ' ' + cs.letterSpacing);
+    var ib = getComputedStyle(sr.querySelector('[data-ch="signal"]'));
+    ok(ib.backgroundColor === 'rgba(0, 0, 0, 0)' && ib.borderTopWidth === '0px', 'buttons unaffected by theme CSS', ib.backgroundColor + ' ' + ib.borderTopWidth);
+    ok(getComputedStyle(sr.querySelector('.pop')).display === 'none', 'dialog hidden while closed');
+    ok(getComputedStyle(sr.querySelector('.thanks')).display === 'none', '[hidden] thanks line stays hidden');
+    ok(sr.querySelector('.url__text').textContent === 'pioneersofchange.org/test-weiterempfehlen', 'displayed link', sr.querySelector('.url__text').textContent);
+    ok(H.every(function (h) { return blockOf(h).classList.contains('pocw'); }), 'hosts live inside their .pocw blocks');
+    var ids = H.map(function (h) { return h.shadowRoot.querySelector('.heading').id; });
+    ok(new Set(ids).size === ids.length, 'unique ids per widget', ids.join(','));
+
+    var wa = decodeURIComponent(sr.querySelector('[data-ch="whatsapp"]').getAttribute('href').split('text=')[1]);
+    ok(/^Ich hab an dich gedacht \uD83E\uDD8B /.test(wa) && /\u201EAnf\u00FChrungszeichen\u201C/.test(wa) && /\nhttps:\/\/pioneersofchange.org\/test-weiterempfehlen\/$/.test(wa), 'WhatsApp text: emoji, umlauts, quotes, link at the end');
+    var mail = sr.querySelector('[data-ch="mail"]').getAttribute('href');
+    ok(mail.indexOf('mailto:?subject=Eine%20Seite') === 0 && mail.indexOf('%0D%0Ahttps') > 0, 'mailto with subject and CRLF before link');
+    var tg = sr.querySelector('[data-ch="telegram"]').getAttribute('href');
+    ok(tg.indexOf('https://t.me/share/url?url=https%3A%2F%2Fpioneersofchange.org') === 0 && tg.indexOf('&text=Ich') > 0, 'Telegram url and text separate');
+    var bs = decodeURIComponent(sr.querySelector('[data-ch="bluesky"]').getAttribute('href').split('text=')[1]);
+    ok(bs === 'Testseite von Pioneers of Change \uD83C\uDF31 mit \u00DCmlauten.\nhttps://pioneersofchange.org/test-weiterempfehlen/', 'Bluesky text + link, no hashtags');
+    ok(sr.querySelector('[data-ch="mail"]').getAttribute('target') === null && sr.querySelector('[data-ch="whatsapp"]').getAttribute('target') === '_blank', 'mail same tab, others new tab');
+
+    var T = 'trackEvent | Weiterempfehlen | Test Voll | ';
+    var TI = 'trackEvent | Weiterempfehlen Info | Test Voll | ';
+    sr.querySelector('[data-ch="whatsapp"]').click();
+    sr.querySelector('[data-ch="whatsapp"]').click();
+    ok(count(T + 'WhatsApp') === 1, 'WhatsApp counted once (double click within 1.5 s)');
+    ok(!sr.querySelector('.thanks').hidden, 'thanks line shown after a share');
+    ok(sr2.querySelector('.thanks').hidden, 'other widget not affected');
+    sr2.querySelector('[data-ch="whatsapp"]').click();
+    ok(count('trackEvent | Weiterempfehlen | Test Minimal | WhatsApp') === 1, 'second widget tracks with its own page name');
+
+    var dlg = sr.querySelector('.pop');
+    var masto = sr.querySelector('[data-ch="mastodon"]');
+    masto.focus();
+    masto.click();
+    ok(dlg.open && dlg.matches(':modal'), 'Mastodon opens a modal dialog');
+    ok(count(TI + 'Mastodon (Fenster ge\u00F6ffnet)') === 1, 'Mastodon opening goes to the Info category');
+    ok(H[0].shadowRoot.activeElement === sr.querySelector('.pop__input'), 'focus moves to the server field');
+    var input = sr.querySelector('.pop__input');
+    input.value = 'kein server';
+    sr.querySelector('.pop__masto').requestSubmit();
+    ok(!sr.querySelector('.pop__err').hidden && count(T + 'Mastodon') === 0 && opened.length === 0, 'invalid server: error shown, nothing counted, nothing opened');
+    input.value = 'https://@florent@Mastodon.Social/@florent';
+    sr.querySelector('.pop__masto').requestSubmit();
+    ok(opened.length === 1 && opened[0].indexOf('https://mastodon.social/share?text=') === 0, 'valid server opens SERVER/share', opened[0] && opened[0].slice(0, 60));
+    var mt = decodeURIComponent((opened[0] || '').split('text=')[1] || '');
+    ok(mt === 'Testseite von Pioneers of Change \uD83C\uDF31 mit \u00DCmlauten.\nhttps://pioneersofchange.org/test-weiterempfehlen/\n#PioneersOfChange #\u00DCbergang', 'Mastodon text + link + hashtags');
+    ok(count(T + 'Mastodon') === 1, 'Mastodon counted after valid server');
+    ok(!dlg.open, 'dialog closed after Mastodon');
+    ok(H[0].shadowRoot.activeElement === masto, 'focus back on the Mastodon button');
+    ok(localStorage.getItem('pocw-masto-server') === 'mastodon.social', 'server remembered under pocw- key');
+
+    return wait(50).then(function () {
+      sr.querySelector('.url').click();
+      return wait(COPY_WAIT);
+    }).then(function () {
+      if (dlg.open) {
+        lines.push('info: clipboard refused in this browser, fallback dialog shown');
+        ok(!sr.querySelector('.pop__copy').hidden && sr.querySelector('.pop__copy').value === 'https://pioneersofchange.org/test-weiterempfehlen/', 'fallback shows the link to copy');
+        ok(count(T + 'Link kopiert') === 0, 'failed copy is not counted');
+        sr.querySelector('.pop__copy').dispatchEvent(new Event('copy'));
+        sr.querySelector('.pop__copy').dispatchEvent(new Event('copy'));
+        ok(count(T + 'Link kopiert') === 1, 'manual copy from the field counted once');
+        sr.querySelector('.close').click();
+      } else {
+        ok(count(T + 'Link kopiert') === 1, 'Link kopiert counted after success');
+        ok(sr.querySelector('.url__text').textContent === 'Link ist kopiert', 'button says Link ist kopiert');
+      }
+      sr.querySelector('[data-ch="signal"]').click();
+      return wait(COPY_WAIT);
+    }).then(function () {
+      ok(dlg.open && !sr.querySelector('.signal-install').hidden, 'Signal dialog with install link');
+      var copiedOk = sr.querySelector('.pop__copy').hidden;
+      ok(copiedOk ? count(T + 'Signal (kopiert)') === 1 : count(T + 'Signal (kopiert)') === 0, 'Signal counted only if the copy worked', copiedOk ? 'copied' : 'fallback');
+      sr.querySelector('.signal-install').click();
+      ok(count(TI + 'Signal (installieren)') === 1, 'Signal installieren goes to the Info category');
+      sr.querySelector('.close').click();
+      sr.querySelector('[data-ch="instagram"]').click();
+      return wait(COPY_WAIT);
+    }).then(function () {
+      ok(dlg.open && !sr.querySelector('.pop__ig').hidden, 'Instagram dialog with image buttons');
+      ok(count(TI + 'Instagram (Fenster ge\u00F6ffnet)') === 1, 'Instagram opening goes to the Info category');
+      ok(sr.querySelector('.ig-share').hidden, 'desktop: no "share to Instagram" button');
+      sr.querySelector('.ig-dl').click();
+      return wait(COPY_WAIT);
+    }).then(function () {
+      ok(count(T + 'Instagram Story (Bild geladen)') === 1, 'image download counted after the image was loaded');
+      sr.querySelector('.close').click();
+      sr2.querySelector('[data-ch="instagram"]').click();
+      return wait(COPY_WAIT);
+    }).then(function () {
+      var copiedOk = sr2.querySelector('.pop__copy').hidden;
+      ok(sr2.querySelector('.pop__ig').hidden, 'without story image: no image buttons');
+      ok(copiedOk ? count('trackEvent | Weiterempfehlen | Test Minimal | Instagram (Link kopiert)') === 1 : true, 'Instagram without image copies the link', copiedOk ? 'copied' : 'fallback');
+      sr2.querySelector('.close').click();
+      sr3.querySelector('[data-ch="instagram"]').click();
+      return wait(COPY_WAIT);
+    }).then(function () {
+      ok(sr3.querySelector('.pop__ig').hidden, 'foreign story image ignored (link copy mode)');
+      sr3.querySelector('.close').click();
+      var all = events();
+      ok(all.every(function (e) { return /^trackEvent \| Weiterempfehlen( Info)? \| Test (Voll|Minimal|Hinweise) \| /.test(e); }), 'only pocw events on this page');
+      lines.push('--- Matomo events:');
+      all.forEach(function (e) { lines.push('  ' + e); });
+    });
+  }
+
+  function runMix(H) {
+    ok(H.length === 1, 'one new widget', H.length);
+    var old = document.querySelector('.poc-share');
+    ok(!!old, 'old poc- widget present');
+    var sr = H[0].shadowRoot;
+    noNav(sr);
+    if (old) { old.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a) { e.preventDefault(); } }, true); }
+    sr.querySelector('[data-ch="whatsapp"]').click();
+    ok(count('trackEvent | Weiterempfehlen | Test Voll | WhatsApp') === 1, 'new widget click: one event');
+    ok(events().filter(function (e) { return / Be\.Come 2027 /.test(e); }).length === 0, 'old tracker ignores clicks in the new widget');
+    if (old) {
+      old.querySelector('[data-ch="whatsapp"]').click();
+      ok(count('trackEvent | Weiterempfehlen | Be.Come 2027 | WhatsApp') === 1, 'old widget still tracks its own click');
+      ok(count('trackEvent | Weiterempfehlen | Test Voll | WhatsApp') === 1, 'new widget does not track old widget clicks');
+      ok(getComputedStyle(old.querySelector('.poc-heading')).color === 'rgb(124, 34, 115)', 'old widget styles intact');
+    }
+    lines.push('--- Matomo events:');
+    events().forEach(function (e) { lines.push('  ' + e); });
+    return Promise.resolve();
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      Promise.resolve().then(run).catch(function (e) { fails++; lines.push('EXCEPTION ' + e + ' ' + (e && e.stack)); }).then(function () {
+        lines.unshift(fails ? 'SELFTEST: ' + fails + ' FAILED' : 'SELFTEST: ALL PASSED');
+        out.textContent = lines.join('\n');
+      });
+    }, 1000);
+  });
+})();
+</script>

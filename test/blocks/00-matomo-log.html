@@ -1,0 +1,24 @@
+<!-- Test only: shows every Matomo call (_paq.push) on the page and in the console. -->
+<div id="pocw-test-log" style="font:14px/1.4 monospace;background:#f4f4f4;border:1px solid #ccc;padding:10px;margin:10px 0">
+  <strong>Matomo-Log (Test)</strong>
+  <ol></ol>
+</div>
+<script>
+window._paq = window._paq || [];
+window.pocwTestLog = [];
+(function () {
+  var list = document.querySelector('#pocw-test-log ol');
+  var push = window._paq.push;
+  window._paq.push = function () {
+    for (var i = 0; i < arguments.length; i++) {
+      var entry = JSON.stringify(arguments[i]);
+      window.pocwTestLog.push(arguments[i]);
+      console.log('[_paq]', entry);
+      var li = document.createElement('li');
+      li.textContent = entry;
+      list.appendChild(li);
+    }
+    return push.apply(this, arguments);
+  };
+})();
+</script>
