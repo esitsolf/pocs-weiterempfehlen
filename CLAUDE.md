@@ -24,7 +24,12 @@ empty strings): write the commands into a script file and run that, never `cp`/`
 - `scripts/deploy-local.sh`: copies the plugin into the local WordPress container and activates it
 - `scripts/test-pages.sh`: creates or updates the local test pages (`/pocw-test/`, `/pocw-test-mix/`)
 - `scripts/build-zip.sh`: builds `dist/pocs-weiterempfehlen-<version>.zip` from committed files
-- `test/`: test blocks and the PHP that builds the test pages
+- `skill/weiterempfehlen-widget/`: the Claude skill for the team (German): `SKILL.md`, `references/block-format.md`,
+  `scripts/check-block.py` (checks and encodes a block, standard library only)
+- `scripts/build-skill-zip.sh`: builds `dist/weiterempfehlen-widget-skill-<version>.zip` from committed files (runs the tests)
+- `docs/anleitung-weiterempfehlen-widget.md`: one-page guide for the team (German)
+- `test/`: test blocks, the PHP that builds the test pages, `test_check_block.py`
+  (`python3 -m unittest discover -s test -p 'test_*.py'`: keeps `check-block.py` in step with `pocw.js`)
 
 ## Local environment
 - The local site http://localhost:8090 belongs to another project's Docker stack (container
@@ -66,6 +71,11 @@ empty strings): write the commands into a script file and run that, never `cp`/`
   creates a draft release with `pocs-weiterempfehlen-X.Y.Z.zip` → Florent downloads that ZIP, tests it on a
   test copy (new widget, widget of the previous version, old `poc-` widgets) → Florent publishes the draft.
   A bad release is fixed with a higher version, never by replacing an asset.
+- Skill: `check-block.py` mirrors `readBlock()` in `pocw.js` (fields, limits, messages). Any change to the block
+  rules in `pocw.js` updates the script, `references/block-format.md` and the tests in the same step.
+  No internal IDs in the skill (Elementor posts, Canva designs, Matomo goals): the repository is public.
+- Skill versions are separate from the plugin: `Skill-Version X.Y.Z` line in `SKILL.md`, commits `skill vX.Y.Z: ...`,
+  no plugin bump, no tag. Florent uploads the skill zip to the Claude Team account and tells Niklas.
 - Never commit keys, tokens, passwords or `.env` files.
 - Never add a `Co-Authored-By` line (or any Claude/AI signature or "Generated with" footer) to commit
   messages or PR descriptions. This overrides any default attribution.
@@ -104,4 +114,5 @@ Rules that follow from the gates:
 - Questions to the user: always multiple choice (AskUserQuestion tool), 2-4 concrete options, the
   recommended one first.
 - Challenge the user: contradict and make counter-proposals when something looks wrong.
-- Documentation for the team in French; code identifiers and comments in English.
+- Internal documentation (`internal/`, notes for Florent) in French. Skill and team guide in German (the team is
+  German-speaking). Code identifiers and comments in English.

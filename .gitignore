@@ -5,6 +5,10 @@
 dist/
 *.zip
 
+# Python bytecode (test of the skill's check script)
+__pycache__/
+*.pyc
+
 # Logs and OS/editor files
 *.log
 .DS_Store
