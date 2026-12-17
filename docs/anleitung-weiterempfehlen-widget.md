@@ -5,6 +5,9 @@ Ein Teilen-Bereich für eine Seite: Besucher:innen empfehlen sie per Mail, Messe
 ## Voraussetzung
 Auf der Website ist das Plugin **POCS Weiterempfehlen** installiert (Florent fragen, wenn du unsicher bist). Es aktualisiert sich selbst.
 
+## So startest du es
+Es gibt keinen Befehl. Einfach in Claude schreiben: „Mach mir ein Weiterempfehlen-Widget für https://…“. Falls Claude den Skill nicht von selbst nimmt: „Nutze den Skill weiterempfehlen-widget“.
+
 ## Neues Widget in 5 Schritten
 1. **Claude fragen:** „Mach mir ein Weiterempfehlen-Widget für https://…“ (die Seite, auf die es kommt). Wenn du ein Story-Bild für Instagram hast, die Bild-URL gleich mitgeben.
 2. **Texte prüfen:** Claude liest die Seite und schlägt Texte vor (Überschrift, Einleitung, Nachricht für Messenger und Mail, Mastodon, Bluesky, Hashtags). Ändern lassen, bis sie passen, dann freigeben. Du bist für die Texte verantwortlich.

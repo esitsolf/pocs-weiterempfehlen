@@ -5,7 +5,7 @@ description: Erstellt oder ändert ein Weiterempfehlen-Widget (Teilen-Bereich) f
 
 # Weiterempfehlen-Widget (Block für das Plugin)
 
-Skill-Version 2.0.0 · Block-Format v1 · Quelle: github.com/esitsolf/pocs-weiterempfehlen (Ordner `skill/`)
+Skill-Version 2.0.1 · Block-Format v1 · Quelle: github.com/esitsolf/pocs-weiterempfehlen (Ordner `skill/`)
 
 Besucher:innen empfehlen eine Seite mit einem Klick weiter (Mail, Messenger, Social Media, Link kopieren), und Matomo zählt es. Das Plugin „POCS Weiterempfehlen“ liefert Aussehen, Buttons, feste Texte und Tracking. Pro Seite braucht es nur einen kurzen Block mit den Einstellungen. Du schreibst die Texte, prüfst den Block mit dem Script und gibst ihn fertig zum Einfügen heraus.
 
@@ -18,8 +18,8 @@ Besucher:innen empfehlen eine Seite mit einem Klick weiter (Mail, Messenger, Soc
 ## Ablauf
 
 ### 1. Klären (eine Frage pro Antwort)
-- URL der Seite, auf die das Widget kommt (sie ist auch der geteilte Link).
-- Ist das Plugin auf dieser Website installiert? Wenn unklar: im Quelltext einer Seite nach `pocs-weiterempfehlen` suchen lassen oder Florent fragen. Ohne Plugin zeigt der Block nichts an.
+**Nur fragen, was sich nicht aus der URL oder der Seite ablesen lässt.** Website, Domain und Matomo-Site ergeben sich aus der URL. Nicht fragen, ob das Plugin installiert ist, und nicht danach suchen: darum kümmert sich Florent.
+- URL der Seite, auf die das Widget kommt (sie ist auch der geteilte Link), nur wenn sie fehlt.
 - Story-Bild für Instagram vorhanden? Wenn ja, die Bild-URL. Es ist optional (Details in `references/block-format.md`, Abschnitt Story-Bild).
 
 ### 2. Seite lesen und Texte vorschlagen
@@ -41,6 +41,8 @@ Die Person, die das Widget anlegt, gibt die Texte frei. Erst danach den Block ba
 3. `FEHLER` beheben und neu ausführen. `HINWEIS` (z. B. Text zu lang, Stil) mit der Person klären oder beheben.
 4. Den Inhalt von `block.html` **unverändert** in einem Codeblock herausgeben. Nichts von Hand nachbessern: die `\u00FC`-Folgen sind Absicht, sie schützen Umlaute und Emojis vor WordPress.
 
+5. Unter dem Block kurz: wohin er kommt (Schritt 5) und, immer als letzte Zeile: *Pro Website braucht Matomo einmal das Ziel „Weiterempfehlung“. Falls es fehlt, sag Bescheid, dann bekommst du die Anleitung.*
+
 Ohne Script-Ausführung (keine Code-Umgebung): sagen, dass der Block ungeprüft ist, alle Regeln aus `references/block-format.md` von Hand anwenden und die Person bitten, das Widget eingeloggt zu prüfen.
 
 ### 5. Einbauen (macht die Person)
@@ -50,7 +52,7 @@ Ohne Script-Ausführung (keine Code-Umgebung): sagen, dass der Block ungeprüft 
 - Nur ein Weiterempfehlen-Widget pro Seite.
 
 ### 6. Matomo-Ziel (einmal pro Website)
-Pro Matomo-Site gibt es ein Ziel „Weiterempfehlung“: Ereigniskategorie ist genau `Weiterempfehlen`, einmal pro Besuch. Fragen, ob es auf dieser Website schon existiert; wenn nicht, Anleitung in `references/block-format.md`. Welche Seite empfohlen wurde, steht in der Ereignisaktion (`page`).
+Nicht danach fragen: der Hinweis steht in der letzten Zeile der Übergabe (Schritt 4). Nur wenn die Person sagt, dass das Ziel fehlt, die Anleitung aus `references/block-format.md` geben (Ziel „Weiterempfehlung“, Ereigniskategorie ist genau `Weiterempfehlen`, einmal pro Besuch). Welche Seite empfohlen wurde, steht in der Ereignisaktion (`page`).
 
 ### 7. Abschluss
 Abnahme-Check aus `references/block-format.md` durchgehen (Handytest mit WhatsApp und Instagram-Story).
