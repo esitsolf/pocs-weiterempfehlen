@@ -6,7 +6,7 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 
-.share{--aub:#7C2273;--ink:#424242;--wine:#4F0020;--tint:rgba(124,34,115,.09);--tint-hover:rgba(124,34,115,.16);color:var(--ink);font-size:16px;line-height:1.5;padding:56px 32px 64px}
+.share{--aub:#7C2273;--ink:#424242;--wine:#4F0020;--tint:rgba(124,34,115,.09);--tint-hover:rgba(124,34,115,.16);color:var(--ink);font-size:16px;line-height:1.5}
 .heading{color:var(--aub);font-size:clamp(22px,2.2vw,25px);line-height:1.25;margin:0 0 .45em;font-weight:700}
 .lead{max-width:648px;margin:0;font-size:18px;line-height:1.5}
 .group{margin-top:32px}
@@ -57,4 +57,4 @@
 .notice ul{margin:0 0 6px;padding-left:20px}
 .notice__hint{margin:0;font-size:13px}
 
-@media (max-width:600px){.share{padding:40px 20px 48px}.icons{gap:14px 20px}}
+@media (max-width:600px){.icons{gap:14px 20px}}

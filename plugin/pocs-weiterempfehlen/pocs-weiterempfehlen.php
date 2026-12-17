@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       POCS Weiterempfehlen
  * Description:       Weiterempfehlen-Widget (Teilen-Bereich) für Pioneers-of-Change-Seiten. Pro Seite genügt ein kurzer JSON-Block in einem Elementor-HTML-Widget.
- * Version:           0.2.0
+ * Version:           0.2.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Florent Gabillon
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'POCS_W_VERSION', '0.2.0' );
+define( 'POCS_W_VERSION', '0.2.1' );
 define( 'POCS_W_FILE', __FILE__ );
 define( 'POCS_W_URL', plugin_dir_url( __FILE__ ) );
 define( 'POCS_W_REPO', 'https://github.com/esitsolf/pocs-weiterempfehlen/' );
