@@ -101,6 +101,13 @@ Every step goes through 3 phases, in this order. Each phase ends with a STOP: Cl
   the sites update themselves from the releases, a version without a release reaches no site.
   Tag and release are created at gate 3 only, and the release is published by Florent.
 
+**Exception: small changes, no gates.** A small CSS or text correction (a few lines, no new behaviour, no block
+format change) that the user explicitly asks for is done directly: change it, run the ASCII check, bump the
+patch version, commit `vX.Y.Z: ...`, push, push the tag (the Action builds the draft release), and give the
+user the ZIP (`gh release download vX.Y.Z -D dist`). The same goes for a small explicitly requested change in
+the skill or the guide (commit `skill vX.Y.Z: ...`, `bash scripts/build-skill-zip.sh`). Anything larger, or
+any doubt about the size: the 3 gates apply.
+
 Rules that follow from the gates:
 - A prompt that says "propose a plan, then code" does NOT authorize coding right after the plan.
 - If a test or an exploration reveals something that changes the expected behaviour or the scope, STOP and
